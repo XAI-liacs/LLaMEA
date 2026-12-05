@@ -27,6 +27,10 @@ dependencies = [
 feature-guidance = [
     "xgboost>=2.1.1,<4",
 ]
+# ruff for static_check="ruff": pip install "llamea[lint]"
+lint = [
+    "ruff>=0.5,<1",
+]
 
 [project.urls]
 Homepage = "https://github.com/XAI-liacs/LLaMEA"
@@ -44,6 +48,7 @@ dev = [
     "ipykernel>=6.29.5,<8",
     "ioh>=0.3.22,<0.5",
     "xgboost>=2.1.1,<4",
+    "ruff>=0.5,<1",
 ]
 docs = [
     "sphinx>=7.4.7,<10",
