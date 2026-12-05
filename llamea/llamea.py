@@ -36,6 +36,7 @@ except ModuleNotFoundError:  # pragma: no cover - optional dependency
 from .loggers import ExperimentLogger
 from .pareto_archive import ParetoArchive
 from .solution import Solution
+from .static_check import StaticCheckError, resolve_static_check
 from .utils import (
     NoCodeException,
     code_distance,
@@ -147,6 +148,8 @@ class LLaMEA:
         diff_mode: bool = False,
         parent_selection: str = "random",
         tournament_size: int = 3,
+        static_check: Optional[str | Callable[[str], Optional[str]]] = None,
+        static_check_repairs: int = 2,
     ):
         """
         Initializes the LLaMEA instance with provided parameters. Note that by default LLaMEA maximizes the objective.
@@ -233,10 +236,25 @@ class LLaMEA:
                 roulette wheel selection ``"roulette"``.
             tournament_size (int): Number of candidates sampled in each
                 tournament when using ``"tournament"`` selection.
+            static_check (str | callable | None): Static check run on each
+                candidate's code before it is evaluated. ``None`` (default)
+                disables it; ``"basic"`` compiles the code; ``"ruff"`` also runs
+                the fatal pyflakes rules of ruff (such as F821, undefined name),
+                which needs the ``lint`` extra (``pip install "llamea[lint]"``);
+                a callable ``checker(code) -> str | None`` returns an error
+                report, or ``None`` when the code passes.
+            static_check_repairs (int): How many times the LLM is asked to
+                repair a candidate that fails the static check. A candidate
+                that still fails is not evaluated: it gets the worst fitness
+                and the error report.
         """
         self.llm: LLM = llm
         self.model = llm.model
         self.diff_mode = diff_mode
+        self.static_checker = resolve_static_check(static_check)
+        if static_check_repairs < 0:
+            raise ValueError("static_check_repairs must be 0 or more.")
+        self.static_check_repairs = static_check_repairs
 
         self.eval_timeout = eval_timeout
         self.f = f  # evaluation function, provides an individual as output.
@@ -604,8 +622,13 @@ class LLaMEA:
         ]
         try:
             new_individual = self.llm.sample_solution(session_messages, HPO=self.HPO)
+            new_individual, lint_report = self._static_check(
+                new_individual, session_messages
+            )
             new_individual.generation = self.generation
             new_individual.task_prompt = self.task_prompt
+            if lint_report:
+                raise StaticCheckError(lint_report)
             if not self.evaluate_population:
                 new_individual = self.evaluate_fitness(new_individual)
         except Exception as e:
@@ -620,6 +643,73 @@ class LLaMEA:
                 self.f.log_individual(new_individual)
         print("Releasing individual", new_individual)
         return new_individual
+
+    def _static_check(
+        self,
+        solution: Solution,
+        session_messages: list,
+        parent_ids: list | None = None,
+    ) -> tuple[Solution, str | None]:
+        """Statically check ``solution.code``; ask the LLM to repair failures.
+
+        The repair request continues ``session_messages``: the LLM sees its
+        own code and the error report, and is asked for the corrected full
+        code, at most ``static_check_repairs`` times.
+
+        Returns:
+            The last candidate and its error report (``None`` if it passes).
+            The number of repair calls and of failed checks are stored in the
+            candidate's ``static_check`` metadata.
+        """
+        if self.static_checker is None:
+            return solution, None
+        report = self.static_checker(solution.code)
+        repairs = 0
+        failures = 0
+        while report:
+            failures += 1
+            if repairs >= self.static_check_repairs:
+                break
+            repairs += 1
+            self.logevent(
+                f"Static check failed for {solution.name or 'a candidate'}; "
+                f"repair {repairs}/{self.static_check_repairs}:\n{report}"
+            )
+            repair_messages = session_messages + [
+                {
+                    "role": "assistant",
+                    "content": f"# Description: {solution.description}\n"
+                    f"# Code:\n```python\n{solution.code}\n```",
+                },
+                {
+                    "role": "user",
+                    "content": textwrap.dedent("""\
+                        Your code has the following static errors:
+                        {report}
+
+                        Please return the corrected full code (not a diff) in a
+                        single ```python code block, in the same output format.
+                        """).format(report=report),
+                },
+            ]
+            repaired = self.llm.sample_solution(
+                repair_messages, parent_ids, HPO=self.HPO
+            )
+            if not repaired.description:
+                repaired.description = solution.description
+            if repaired.configspace is None:
+                repaired.configspace = solution.configspace
+            solution = repaired
+            report = self.static_checker(solution.code)
+        solution.add_metadata(
+            "static_check", {"repairs": repairs, "failures": failures}
+        )
+        if report:
+            self.logevent(
+                f"Static check still fails after {repairs} repair(s); "
+                "the candidate is not evaluated."
+            )
+        return solution, report
 
     def initialize(self):
         """
@@ -1434,8 +1524,13 @@ The selected solutions to update are:\n\n"""
                 base_code=individual.code,
                 diff_mode=self.diff_mode,
             )
+            evolved_individual, lint_report = self._static_check(
+                evolved_individual, new_prompt, parent_ids
+            )
             evolved_individual.generation = self.generation
             evolved_individual.task_prompt = individual_copy.task_prompt
+            if lint_report:
+                raise StaticCheckError(lint_report)
 
             # enhance the individual with AST features and feature guidance metadata (before logging).
             if self.feature_guided_mutation:
