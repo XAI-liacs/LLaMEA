@@ -118,7 +118,9 @@ class ExperimentLogger:
             code (str): The source code to be logged.
         """
         with open(
-            f"{self.dirname}/code/try-{attempt}-{algorithm_name}.py", "w"
+            f"{self.dirname}/code/try-{attempt}-{algorithm_name}.py",
+            "w",
+            encoding="utf-8",
         ) as file:
             file.write(code)
         self.attempt = attempt
@@ -139,7 +141,9 @@ class ExperimentLogger:
             )
             return
         with open(
-            f"{self.dirname}/configspace/try-{attempt}-{algorithm_name}.py", "w"
+            f"{self.dirname}/configspace/try-{attempt}-{algorithm_name}.py",
+            "w",
+            encoding="utf-8",
         ) as file:
             if config_space is not None:
                 file.write(cs_json.write(config_space))
