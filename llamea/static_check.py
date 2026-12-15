@@ -67,6 +67,10 @@ def ruff_check(code: str) -> str | None:
         input=code,
         capture_output=True,
         text=True,
+        # The code may hold any character; the locale's encoding (cp1252 on
+        # Windows) cannot encode all of them.
+        encoding="utf-8",
+        errors="replace",
     )
     if result.returncode == 0:
         return None

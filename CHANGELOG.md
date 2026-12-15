@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.7.1 (2026-12-15)
+
+### Fixed
+- **`static_check="ruff"` on Windows**: the code was passed to ruff in the
+  locale's encoding (cp1252 on Windows), so code with characters outside it,
+  such as `⊂`, raised `UnicodeEncodeError` and the check was skipped. The
+  code now goes to ruff as UTF-8. Found in BLADE's Windows CI.
+- **`ExperimentLogger` on Windows**: `log_code` and `log_configspace` wrote
+  generated code in the locale's encoding, which failed for the same
+  characters; they now write UTF-8.
+
 ## 1.7.0 (2026-12-15)
 
 ### Added
