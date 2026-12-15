@@ -1,6 +1,6 @@
 [project]
 name = "llamea-lite"
-version = "1.6.1"
+version = "1.7.0"
 description = "LLaMEA without bundled LLM or HPO dependencies"
 authors = [{ name = "Niki van Stein", email = "n.van.stein@liacs.leidenuniv.nl" }]
 requires-python = ">=3.11.5, <4"
@@ -20,6 +20,12 @@ Repository = "https://github.com/XAI-liacs/LLaMEA"
 
 [tool.uv]
 default-groups = []
+
+[project.optional-dependencies]
+# ruff for static_check="ruff": pip install "llamea-lite[lint]"
+lint = [
+    "ruff>=0.5,<1",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["llamea"]

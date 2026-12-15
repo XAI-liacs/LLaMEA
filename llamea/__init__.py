@@ -15,6 +15,7 @@ from .loggers import ExperimentLogger
 from .multi_objective_fitness import Fitness
 from .operator import Operator
 from .solution import Solution
+from .static_check import StaticCheckError
 from .utils import (
     NoCodeException,
     clean_local_namespace,

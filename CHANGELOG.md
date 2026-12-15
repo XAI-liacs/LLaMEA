@@ -1,6 +1,27 @@
 # Changelog
 
-## 1.6.1 (unreleased)
+## 1.7.0 (2026-12-15)
+
+### Added
+- **Optional static check with LLM repair** (#171, #172, #174; thanks to
+  @Aureusa). `LLaMEA(static_check=...)` checks each candidate's code before
+  it is evaluated: `"basic"` compiles it, `"ruff"` also runs ruff's fatal
+  pyflakes rules (undefined names and similar; needs the new `lint` extra,
+  `pip install "llamea[lint]"`), and a callable `checker(code) -> str | None`
+  plugs in your own check. A candidate that fails is sent back to the LLM
+  with the error report, up to `static_check_repairs` times (default 2). One
+  that still fails is not evaluated: it gets the worst fitness and the report
+  as its error, also with `evaluate_population=True`. The default
+  `static_check=None` changes nothing.
+  - Each checked candidate records
+    `metadata["static_check"] = {"repairs", "failures", "passed"}`; repair
+    queries do not count against `budget`, and their running total is logged
+    every generation.
+  - An error raised by the checker itself (e.g. ruff crashing) is logged and
+    the check is skipped, so the candidate is not penalised.
+  - `StaticCheckError` is exported from `llamea`.
+
+## 1.6.1 (2026-11-28)
 
 ### Fixed
 - **Multi-objective mode accepts an evaluator's own fitness class** (#169).

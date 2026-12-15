@@ -48,7 +48,7 @@ def ruff_check(code: str) -> str | None:
     if ruff is None:
         raise ImportError(
             'static_check="ruff" requires ruff. Install it with: '
-            'pip install "llamea[lint]"'
+            'pip install "llamea[lint]" (or pip install ruff)'
         )
     result = subprocess.run(
         [
@@ -90,7 +90,7 @@ def resolve_static_check(static_check) -> StaticChecker | None:
         if _ruff_binary() is None:
             raise ImportError(
                 'static_check="ruff" requires ruff. Install it with: '
-                'pip install "llamea[lint]"'
+                'pip install "llamea[lint]" (or pip install ruff)'
             )
         return ruff_check
     raise ValueError(
