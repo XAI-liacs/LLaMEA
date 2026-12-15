@@ -19,6 +19,14 @@ Features
 * **Diff mode**: ``diff_mode=True`` asks for SEARCH/REPLACE patches instead
   of complete files, which saves tokens on large code. A reply whose SEARCH
   blocks match nothing is reported back to the LLM as an error.
+* **Static check**: ``static_check="basic"`` (compile) or ``"ruff"`` (also
+  ruff's fatal pyflakes rules such as undefined names; ``pip install
+  "llamea[lint]"``), or a callable ``checker(code) -> str | None``, checks
+  each candidate before it is evaluated. A failing candidate goes back to
+  the LLM with the error report, at most ``static_check_repairs`` times
+  (default 2); one that still fails is not evaluated and gets the worst
+  fitness. Repairs do not count against ``budget``; each candidate's
+  ``metadata["static_check"]`` records them.
 * **Population evaluation**: with ``evaluate_population=True``, ``f``
   receives the offspring and the parents,
   ``f(offspring, parents, logger) -> (offspring, parents)``, for batch or
@@ -82,3 +90,5 @@ The most important keyword arguments of :class:`LLaMEA` are summarised below.
      - Use population-level evaluation.
    * - ``diff_mode``
      - Request unified diff patches.
+   * - ``static_check`` / ``static_check_repairs``
+     - Check code before evaluation and let the LLM repair failures.

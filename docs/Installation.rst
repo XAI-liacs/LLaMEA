@@ -20,6 +20,8 @@ Optional extras
    * - ``pip install "llamea[feature-guidance]"``
      - XGBoost for :class:`~llamea.variants.LLaMEA_SAGE` /
        ``feature_guided_mutation`` (~290 MB on Linux)
+   * - ``pip install "llamea[lint]"``
+     - ruff for ``static_check="ruff"``
    * - ``pip install llamea-lite``
      - A slim install without bundled LLM or HPO dependencies (install
        ``ConfigSpace`` yourself for HPO)

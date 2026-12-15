@@ -99,7 +99,7 @@ runtime feedback, so no prior algorithm-design expertise is needed.
 | 🌱 **Diversity** | Fitness sharing, clearing, novelty search and MAP-Elites |
 | 🔍 **Explainable guidance** | LLaMEA-SAGE: XGBoost + TreeSHAP on code features steer mutations |
 | ✂️ **Diff mode** | SEARCH/REPLACE patches instead of full rewrites, saving tokens |
-| ⚡ **Parallel & robust** | Parallel evaluation with timeouts, population-level evaluation, warm start |
+| ⚡ **Parallel & robust** | Parallel evaluation with timeouts, population-level evaluation, warm start, static check with LLM repair |
 
 **Use cases:** problem-specific optimisation algorithms, new Bayesian
 optimisation algorithms for expensive problems, ML pipelines, photonic
@@ -143,6 +143,7 @@ Optional extras:
 
 ```bash
 pip install "llamea[feature-guidance]"   # XGBoost for LLaMEA_SAGE / feature_guided_mutation (~290 MB)
+pip install "llamea[lint]"               # ruff for static_check="ruff"
 pip install llamea-lite                  # slim install without bundled LLM / HPO dependencies
 pip install iohblade                     # BLADE, to benchmark LLaMEA against other methods
 ```
@@ -253,6 +254,7 @@ The most used arguments of `LLaMEA`:
 | `diff_mode` | SEARCH/REPLACE patches instead of full code |
 | `adaptive_mutation`, `adaptive_prompt`, `feature_guided_mutation` | Mutation-rate control, co-evolving task prompt, XAI guidance |
 | `evaluate_population` | `f` receives the whole offspring population |
+| `static_check`, `static_check_repairs` | Check code (`"basic"`, `"ruff"` or your own checker) before evaluation; the LLM repairs failures |
 | `eval_timeout`, `max_workers`, `parallel_backend` | Evaluation time limit and parallelism |
 
 See the [documentation](https://xai-liacs.github.io/LLaMEA/) for every parameter.
