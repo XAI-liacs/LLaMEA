@@ -247,6 +247,9 @@ class LLaMEA:
                 repair a candidate that fails the static check. A candidate
                 that still fails is not evaluated: it gets the worst fitness
                 and the error report.
+                Repair queries do not count against ``budget``; each
+                candidate's ``static_check`` metadata records them, and the
+                running total is logged every generation.
         """
         self.llm: LLM = llm
         self.model = llm.model
@@ -644,6 +647,19 @@ class LLaMEA:
         print("Releasing individual", new_individual)
         return new_individual
 
+    def _run_static_checker(self, code: str) -> str | None:
+        """Run the static checker; a failing checker skips the check.
+
+        An error raised by the checker itself (for example ruff missing or
+        crashing) is a harness problem, not a fault in the candidate, so it
+        is logged and the candidate is treated as passing.
+        """
+        try:
+            return self.static_checker(code)
+        except Exception as e:
+            self.logevent(f"Static checker failed ({e!r}); the check is skipped.")
+            return None
+
     def _static_check(
         self,
         solution: Solution,
@@ -654,16 +670,18 @@ class LLaMEA:
 
         The repair request continues ``session_messages``: the LLM sees its
         own code and the error report, and is asked for the corrected full
-        code, at most ``static_check_repairs`` times.
+        code, at most ``static_check_repairs`` times. If a repair query fails
+        (for example the answer contains no code), the repairs stop and the
+        latest candidate is rejected with the report and the query error.
 
         Returns:
             The last candidate and its error report (``None`` if it passes).
-            The number of repair calls and of failed checks are stored in the
-            candidate's ``static_check`` metadata.
+            The number of repair calls, of failed checks and whether the
+            candidate passed are stored in its ``static_check`` metadata.
         """
         if self.static_checker is None:
             return solution, None
-        report = self.static_checker(solution.code)
+        report = self._run_static_checker(solution.code)
         repairs = 0
         failures = 0
         while report:
@@ -674,6 +692,12 @@ class LLaMEA:
             self.logevent(
                 f"Static check failed for {solution.name or 'a candidate'}; "
                 f"repair {repairs}/{self.static_check_repairs}:\n{report}"
+            )
+            diff_note = (
+                "Answer with the full code this time, even though earlier "
+                "instructions asked for SEARCH/REPLACE blocks.\n"
+                if self.diff_mode
+                else ""
             )
             repair_messages = session_messages + [
                 {
@@ -689,20 +713,25 @@ class LLaMEA:
 
                         Please return the corrected full code (not a diff) in a
                         single ```python code block, in the same output format.
-                        """).format(report=report),
+                        {diff_note}""").format(report=report, diff_note=diff_note),
                 },
             ]
-            repaired = self.llm.sample_solution(
-                repair_messages, parent_ids, HPO=self.HPO
-            )
+            try:
+                repaired = self.llm.sample_solution(
+                    repair_messages, parent_ids, HPO=self.HPO
+                )
+            except Exception as e:
+                report = f"{report}\n(repair {repairs} failed: {e!r})"
+                break
             if not repaired.description:
                 repaired.description = solution.description
             if repaired.configspace is None:
                 repaired.configspace = solution.configspace
             solution = repaired
-            report = self.static_checker(solution.code)
+            report = self._run_static_checker(solution.code)
         solution.add_metadata(
-            "static_check", {"repairs": repairs, "failures": failures}
+            "static_check",
+            {"repairs": repairs, "failures": failures, "passed": report is None},
         )
         if report:
             self.logevent(
@@ -710,6 +739,28 @@ class LLaMEA:
                 "the candidate is not evaluated."
             )
         return solution, report
+
+    @staticmethod
+    def _passed_static_check(solution: Solution) -> bool:
+        """Whether ``solution`` passed the static check (or was not checked)."""
+        return solution.metadata.get("static_check", {}).get("passed", True)
+
+    def _evaluate_population_checked(self, population: list) -> list:
+        """:meth:`evaluate_population_fitness` on the candidates that passed
+        the static check; rejected candidates are kept as they are, with the
+        worst fitness, and never reach the evaluation function."""
+        passed = [p for p in population if self._passed_static_check(p)]
+        rejected = [p for p in population if not self._passed_static_check(p)]
+        if passed:
+            passed = self.evaluate_population_fitness(passed)
+        return passed + rejected
+
+    def _static_check_repair_total(self) -> int:
+        """Total number of static-check repair queries in the run so far."""
+        return sum(
+            p.metadata.get("static_check", {}).get("repairs", 0)
+            for p in self.run_history
+        )
 
     def initialize(self):
         """
@@ -729,7 +780,7 @@ class LLaMEA:
         population.extend(new_individuals)
 
         if self.evaluate_population:
-            population = self.evaluate_population_fitness(population)
+            population = self._evaluate_population_checked(population)
 
         population = self._ensure_fitness_evaluates(population)
 
@@ -1706,7 +1757,7 @@ The selected solutions to update are:\n\n"""
                 ]
             )
             if self.evaluate_population:
-                new_population = self.evaluate_population_fitness(new_population)
+                new_population = self._evaluate_population_checked(new_population)
             # Non-finite single-objective fitness and missing multi-objective
             # fitness are replaced by the worst value here.
             new_population = self._ensure_fitness_evaluates(new_population)
@@ -1737,6 +1788,11 @@ The selected solutions to update are:\n\n"""
                 )
                 log_message = (
                     f"Generation {self.generation}, best so far: {fitness_vector}."
+                )
+            if self.static_checker is not None:
+                log_message += (
+                    " Static-check repair queries so far: "
+                    f"{self._static_check_repair_total()}."
                 )
             self.logevent(log_message)
 

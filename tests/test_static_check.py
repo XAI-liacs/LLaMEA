@@ -95,7 +95,7 @@ def test_initialize_single_repairs_then_evaluates():
     assert ind.name == "Good"
     assert ind.fitness == 1.0
     assert f.call_count == 1
-    assert ind.metadata["static_check"] == {"repairs": 1, "failures": 1}
+    assert ind.metadata["static_check"] == {"repairs": 1, "failures": 1, "passed": True}
     # the repair continues the session with the code and the error report
     repair_session = optimizer.llm.query.call_args_list[1].args[0]
     assert repair_session[-2]["role"] == "assistant"
@@ -113,7 +113,11 @@ def test_initialize_single_gives_up_after_repairs():
     assert optimizer.llm.query.call_count == 3  # first answer + 2 repairs
     assert ind.fitness == -np.inf
     assert "F821" in ind.error
-    assert ind.metadata["static_check"] == {"repairs": 2, "failures": 3}
+    assert ind.metadata["static_check"] == {
+        "repairs": 2,
+        "failures": 3,
+        "passed": False,
+    }
 
 
 def test_passing_code_needs_no_repair():
@@ -123,7 +127,7 @@ def test_passing_code_needs_no_repair():
     ind = optimizer.initialize_single()
     assert optimizer.llm.query.call_count == 1
     assert ind.fitness == 1.0
-    assert ind.metadata["static_check"] == {"repairs": 0, "failures": 0}
+    assert ind.metadata["static_check"] == {"repairs": 0, "failures": 0, "passed": True}
 
 
 def test_evolve_solution_repairs_with_custom_checker():
@@ -139,7 +143,11 @@ def test_evolve_solution_repairs_with_custom_checker():
     child = optimizer.evolve_solution(parent)
     assert child.name == "Good"
     assert child.fitness == 1.0
-    assert child.metadata["static_check"] == {"repairs": 1, "failures": 1}
+    assert child.metadata["static_check"] == {
+        "repairs": 1,
+        "failures": 1,
+        "passed": True,
+    }
     assert "uses Bad" in optimizer.llm.query.call_args_list[2].args[0][-1]["content"]
 
 
@@ -156,7 +164,109 @@ def test_evolve_solution_without_repairs_skips_evaluation():
     assert optimizer.llm.query.call_count == 2
     assert child.fitness == np.inf
     assert "SyntaxError" in child.error
-    assert child.metadata["static_check"] == {"repairs": 0, "failures": 1}
+    assert child.metadata["static_check"] == {
+        "repairs": 0,
+        "failures": 1,
+        "passed": False,
+    }
+
+
+def test_failed_repair_query_keeps_latest_candidate():
+    f = MagicMock(side_effect=evaluate)
+    optimizer = make_optimizer(f, static_check="basic", static_check_repairs=2)
+    optimizer.llm.query = MagicMock(side_effect=[SYNTAX_ERROR, "No code here."])
+    ind = optimizer.initialize_single()
+
+    assert f.call_count == 0
+    assert "def f(:" in ind.code
+    assert ind.fitness == -np.inf
+    assert "SyntaxError" in ind.error and "repair 1 failed" in ind.error
+    assert ind.metadata["static_check"] == {
+        "repairs": 1,
+        "failures": 1,
+        "passed": False,
+    }
+
+
+def test_failing_checker_skips_the_check():
+    def crashing(code):
+        raise RuntimeError("checker crashed")
+
+    f = MagicMock(side_effect=evaluate)
+    optimizer = make_optimizer(f, static_check=crashing)
+    optimizer.llm.query = MagicMock(return_value=GOOD)
+    ind = optimizer.initialize_single()
+
+    assert f.call_count == 1
+    assert ind.fitness == 1.0
+    assert ind.metadata["static_check"]["passed"] is True
+
+
+def test_evaluate_population_skips_rejected_candidates():
+    seen = []
+
+    def evaluate_pop(offspring, parents, logger):
+        for o in offspring:
+            seen.append(o.code)
+            o.set_scores(1.0, "ok")
+        return offspring, parents
+
+    optimizer = make_optimizer(
+        evaluate_pop,
+        n_parents=2,
+        static_check="basic",
+        static_check_repairs=0,
+        evaluate_population=True,
+    )
+    optimizer.llm.query = MagicMock(side_effect=[GOOD, SYNTAX_ERROR])
+    optimizer.initialize()
+
+    assert len(seen) == 1 and "class Good" in seen[0]
+    fitnesses = sorted(p.fitness for p in optimizer.population)
+    assert fitnesses == [-np.inf, 1.0]
+    rejected = [p for p in optimizer.population if p.fitness == -np.inf][0]
+    assert "SyntaxError" in rejected.error
+
+
+def test_evaluate_population_all_rejected_skips_evaluator():
+    evaluate_pop = MagicMock()
+    optimizer = make_optimizer(
+        evaluate_pop,
+        static_check="basic",
+        static_check_repairs=0,
+        evaluate_population=True,
+    )
+    optimizer.llm.query = MagicMock(return_value=SYNTAX_ERROR)
+    optimizer.initialize()
+
+    evaluate_pop.assert_not_called()
+    assert optimizer.population[0].fitness == -np.inf
+
+
+def test_diff_mode_repair_asks_for_full_code():
+    def no_bad(code):
+        return "uses Bad" if "Bad" in code else None
+
+    bad = GOOD.replace("Good", "Bad")
+    f = MagicMock(side_effect=evaluate)
+    optimizer = make_optimizer(
+        f, static_check=no_bad, minimization=True, diff_mode=True
+    )
+    optimizer.llm.query = MagicMock(side_effect=[GOOD, bad, GOOD])
+    parent = optimizer.initialize_single()
+
+    child = optimizer.evolve_solution(parent)
+    assert child.name == "Good"
+    assert child.fitness == 1.0
+    repair_request = optimizer.llm.query.call_args_list[2].args[0][-1]["content"]
+    assert "SEARCH/REPLACE" in repair_request
+
+
+def test_repair_total_counts_run_history():
+    optimizer = make_optimizer(evaluate, static_check="basic")
+    optimizer.llm.query = MagicMock(side_effect=[SYNTAX_ERROR, GOOD])
+    optimizer.run_history.append(optimizer.initialize_single())
+    assert optimizer._static_check_repair_total() == 1
 
 
 # endregion
