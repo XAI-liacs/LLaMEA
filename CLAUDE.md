@@ -12,8 +12,8 @@ Key source files under `llamea/`:
 - `solution.py` – `Solution` dataclass holding code, description, score, feedback
 - `diffmodemanager.py` – applies SEARCH/REPLACE diffs returned by the LLM
 - `static_check.py` – optional pre-evaluation code checks (`static_check=`)
-- `feature_guidance.py` – complexity-based mutation guidance (LLaMEA-SAGE)
-- `variants.py` – ready-made configurations (`LLaMEA_HPO`, `LLaMEA_BO`, `LLaMEA_MO`, `LLaMEA_SAGE`, `get_variant`)
+- `feature_guidance.py` – complexity-based mutation guidance (LLaMEA-GUIDE)
+- `variants.py` – ready-made configurations (`LLaMEA_HPO`, `LLaMEA_BO`, `LLaMEA_MO`, `LLaMEA_GUIDE`, `get_variant`)
 - `loggers.py` / `utils.py` – experiment logging and helper utilities
 
 Examples live in `examples/`, benchmarks in `benchmarks/`.

@@ -26,6 +26,7 @@ from .utils import (
 from .variants import (
     VARIANTS,
     LLaMEA_BO,
+    LLaMEA_GUIDE,
     LLaMEA_HPO,
     LLaMEA_MO,
     LLaMEA_SAGE,

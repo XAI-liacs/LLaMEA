@@ -6,6 +6,7 @@ from llamea import (
     LLaMEA_BO,
     LLaMEA_HPO,
     LLaMEA_MO,
+    LLaMEA_GUIDE,
     LLaMEA_SAGE,
     get_variant,
 )
@@ -84,9 +85,15 @@ def test_mo_warns_without_task_prompt():
         LLaMEA_MO(f, FakeLLM(), objectives=["a"], log=False)
 
 
-def test_sage_preset():
+def test_guide_preset():
     pytest.importorskip("xgboost")
-    assert LLaMEA_SAGE(f, FakeLLM(), log=False).feature_guided_mutation
+    assert LLaMEA_GUIDE(f, FakeLLM(), log=False).feature_guided_mutation
+
+
+def test_sage_is_an_alias_of_guide():
+    assert LLaMEA_SAGE is LLaMEA_GUIDE
+    for name in ("guide", "LLaMEA-GUIDE", "sage", "LLaMEA-SAGE"):
+        assert get_variant(name) is LLaMEA_GUIDE
 
 
 def test_registry_lookup():
@@ -94,12 +101,12 @@ def test_registry_lookup():
     assert get_variant("LLaMEA-HPO") is LLaMEA_HPO
     assert get_variant("llamea_mo") is LLaMEA_MO
     assert get_variant("llamea") is LLaMEA
-    assert set(VARIANTS) == {"llamea", "hpo", "bo", "mo", "sage"}
+    assert set(VARIANTS) == {"llamea", "hpo", "bo", "mo", "guide"}
     with pytest.raises(KeyError):
         get_variant("nope")
 
 
 def test_variants_are_llamea_and_have_papers():
-    for cls in (LLaMEA_HPO, LLaMEA_BO, LLaMEA_SAGE):
+    for cls in (LLaMEA_HPO, LLaMEA_BO, LLaMEA_GUIDE):
         assert issubclass(cls, LLaMEA)
         assert cls.paper_url.startswith("https://")

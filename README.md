@@ -97,7 +97,7 @@ runtime feedback, so no prior algorithm-design expertise is needed.
 | 🎛️ **LLaMEA-HPO** | In-the-loop hyper-parameter optimisation (SMAC) so the LLM focuses on structure |
 | 🎯 **Multi-objective** | Pareto-based selection (non-dominated sorting + crowding) over named objectives |
 | 🌱 **Diversity** | Fitness sharing, clearing, novelty search and MAP-Elites |
-| 🔍 **Explainable guidance** | LLaMEA-SAGE: XGBoost + TreeSHAP on code features steer mutations |
+| 🔍 **Explainable guidance** | LLaMEA-GUIDE: XGBoost + TreeSHAP on code features steer mutations |
 | ✂️ **Diff mode** | SEARCH/REPLACE patches instead of full rewrites, saving tokens |
 | ⚡ **Parallel & robust** | Parallel evaluation with timeouts, population-level evaluation, warm start, static check with LLM repair |
 
@@ -117,7 +117,7 @@ preset.
 | `LLaMEA_HPO` | LLM writes the algorithm and its ConfigSpace; your evaluation tunes it (e.g. SMAC) | `HPO=True`, `(5+5)`, refine-or-redesign | [ACM TELO 2025](https://doi.org/10.1145/3731567) |
 | `LLaMEA_BO` | Evolves complete Bayesian optimisation algorithms | `(4+16)`, crossover 0.6, budget 100, BO prompt | [arXiv:2505.21034](https://arxiv.org/abs/2505.21034) |
 | `LLaMEA_MO` | Several objectives, NSGA-II-style selection, returns a Pareto front | `multi_objective=True`, `(5+10)` | – |
-| `LLaMEA_SAGE` | Mutations guided by explainable-AI analysis of code features | `feature_guided_mutation=True` | [arXiv:2601.21511](https://arxiv.org/abs/2601.21511) |
+| `LLaMEA_GUIDE` | Mutations guided by explainable-AI analysis of code features | `feature_guided_mutation=True` | [arXiv:2601.21511](https://arxiv.org/abs/2601.21511) |
 
 ```python
 from llamea import LLaMEA_BO, LLaMEA_MO, get_variant
@@ -142,7 +142,7 @@ pip install llamea
 Optional extras:
 
 ```bash
-pip install "llamea[feature-guidance]"   # XGBoost for LLaMEA_SAGE / feature_guided_mutation (~290 MB)
+pip install "llamea[feature-guidance]"   # XGBoost for LLaMEA_GUIDE / feature_guided_mutation (~290 MB)
 pip install "llamea[lint]"               # ruff for static_check="ruff"
 pip install llamea-lite                  # slim install without bundled LLM / HPO dependencies
 pip install iohblade                     # BLADE, to benchmark LLaMEA against other methods

@@ -54,7 +54,7 @@ Key features
 
    .. grid-item-card:: :octicon:`eye` Explainable guidance
 
-      LLaMEA-SAGE steers mutations with XGBoost + TreeSHAP on code features.
+      LLaMEA-GUIDE steers mutations with XGBoost + TreeSHAP on code features.
 
    .. grid-item-card:: :octicon:`diff` Diff mode & robustness
 

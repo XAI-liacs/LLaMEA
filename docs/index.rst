@@ -28,7 +28,7 @@ LLaMEA
       :link: variants
       :link-type: doc
 
-      LLaMEA-HPO, -BO, -MO and -SAGE as ready-made classes.
+      LLaMEA-HPO, -BO, -MO and -GUIDE as ready-made classes.
 
    .. grid-item-card:: :octicon:`gear` Configure the loop
       :link: llamea

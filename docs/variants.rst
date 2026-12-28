@@ -31,7 +31,7 @@ LLaMEA argument still works and **overrides the preset**.
      - Several objectives; NSGA-II-style selection; returns a Pareto front.
      - ``multi_objective=True``, ``(5+10)``
      - –
-   * - :class:`~llamea.variants.LLaMEA_SAGE`
+   * - :class:`~llamea.variants.LLaMEA_GUIDE`
      - Mutations guided by an explainable-AI analysis (XGBoost + TreeSHAP)
        of code features.
      - ``feature_guided_mutation=True``
@@ -55,7 +55,7 @@ Usage
    optimizer = Variant(evaluate, llm, budget=50)
 
 ``get_variant`` accepts the short name (``"llamea"``, ``"hpo"``, ``"bo"``,
-``"mo"``, ``"sage"``) or the class name (``"LLaMEA-BO"``, ``"LLaMEA_BO"``).
+``"mo"``, ``"guide"``) or the class name (``"LLaMEA-BO"``, ``"LLaMEA_BO"``).
 
 LLaMEA-HPO
 ----------
@@ -100,8 +100,11 @@ Survivors are chosen by non-dominated sorting and crowding distance, and
 :meth:`~llamea.llamea.LLaMEA.run` returns the Pareto front. ``minimization``
 applies to all objectives. See ``examples/multi_objective.py``.
 
-LLaMEA-SAGE
------------
+LLaMEA-GUIDE
+------------
+
+Called LLaMEA-SAGE in the paper and up to version 1.7.1; ``LLaMEA_SAGE`` and
+``get_variant("sage")`` still work.
 
 Requires the optional extra ``pip install "llamea[feature-guidance]"``. After
 every generation a gradient-boosted model is fitted on AST and complexity

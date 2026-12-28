@@ -11,7 +11,7 @@ overrides the preset::
     best = optimizer.run()
 
 Use :func:`get_variant` to look a variant up by its short name (``"hpo"``,
-``"bo"``, ``"mo"``, ``"sage"``), e.g. from a configuration file.
+``"bo"``, ``"mo"``, ``"guide"``), e.g. from a configuration file.
 
 To benchmark a variant against other LLM-driven design methods, run it in
 BLADE (https://github.com/XAI-liacs/BLADE), passing the same arguments to
@@ -31,6 +31,7 @@ __all__ = [
     "LLaMEA_HPO",
     "LLaMEA_BO",
     "LLaMEA_MO",
+    "LLaMEA_GUIDE",
     "LLaMEA_SAGE",
     "VARIANTS",
     "get_variant",
@@ -270,11 +271,13 @@ class LLaMEA_MO(_Variant):
         super().__init__(f, llm, **kwargs)
 
 
-# -------------------------------------------------------------------- SAGE
+# -------------------------------------------------------------------- GUIDE
 
 
-class LLaMEA_SAGE(_Variant):
-    """LLaMEA-SAGE: mutation guided by structural feedback from explainable AI.
+class LLaMEA_GUIDE(_Variant):
+    """LLaMEA-GUIDE: mutation guided by structural feedback from explainable AI.
+
+    Called LLaMEA-SAGE in the paper and up to version 1.7.1.
 
     A surrogate (XGBoost) learns how AST and code-complexity features of the
     archive relate to fitness; TreeSHAP picks the feature that matters most,
@@ -287,7 +290,7 @@ class LLaMEA_SAGE(_Variant):
     Feedback from Explainable AI*, arXiv:2601.21511 (2026).
     """
 
-    key = "sage"
+    key = "guide"
     paper_title = (
         "LLaMEA-SAGE: Guiding Automated Algorithm Design with Structural "
         "Feedback from Explainable AI"
@@ -299,6 +302,10 @@ class LLaMEA_SAGE(_Variant):
         return {"feature_guided_mutation": True}
 
 
+#: Former name of :class:`LLaMEA_GUIDE`, kept for existing code and pickles.
+LLaMEA_SAGE = LLaMEA_GUIDE
+
+
 # ---------------------------------------------------------------- registry
 
 #: Short name -> class. ``"llamea"`` is the plain algorithm.
@@ -307,8 +314,12 @@ VARIANTS: dict[str, type[LLaMEA]] = {
     "hpo": LLaMEA_HPO,
     "bo": LLaMEA_BO,
     "mo": LLaMEA_MO,
-    "sage": LLaMEA_SAGE,
+    "guide": LLaMEA_GUIDE,
 }
+
+
+#: Former short names still accepted by :func:`get_variant`.
+_VARIANT_ALIASES = {"sage": "guide"}
 
 
 def get_variant(name: str) -> type[LLaMEA]:
@@ -323,6 +334,7 @@ def get_variant(name: str) -> type[LLaMEA]:
     key = name.strip().lower().replace("-", "_")
     if key.startswith("llamea_"):
         key = key[len("llamea_") :]
+    key = _VARIANT_ALIASES.get(key, key)
     if key not in VARIANTS:
         raise KeyError(
             f"Unknown LLaMEA variant {name!r}; choose one of {sorted(VARIANTS)}."

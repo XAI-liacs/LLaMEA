@@ -51,7 +51,7 @@ Methodology
   (:class:`~llamea.variants.LLaMEA_BO`).
   `arXiv:2505.21034 <https://arxiv.org/abs/2505.21034>`__
 - **LLaMEA-SAGE: Guiding Automated Algorithm Design with Structural Feedback
-  from Explainable AI** (:class:`~llamea.variants.LLaMEA_SAGE`).
+  from Explainable AI** (:class:`~llamea.variants.LLaMEA_GUIDE`).
   `arXiv:2601.21511 <https://arxiv.org/abs/2601.21511>`__
 - **LLM-Driven Evolutionary Generation of Multi-Objective Bayesian
   Optimization Algorithms.**
