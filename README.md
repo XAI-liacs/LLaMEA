@@ -113,7 +113,7 @@ preset.
 
 | Variant | What it does | Preset | Paper |
 |---|---|---|---|
-| `LLaMEA` | The base algorithm | `(5+5)`, mutation | [IEEE TEVC 2025](https://doi.org/10.1109/TEVC.2024.3497793) |
+| `LLaMEA` | The base algorithm | `(5+5)`, refine / new / simplify mutation | [IEEE TEVC 2025](https://doi.org/10.1109/TEVC.2024.3497793) |
 | `LLaMEA_HPO` | LLM writes the algorithm and its ConfigSpace; your evaluation tunes it (e.g. SMAC) | `HPO=True`, `(5+5)`, refine-or-redesign | [ACM TELO 2025](https://doi.org/10.1145/3731567) |
 | `LLaMEA_BO` | Evolves complete Bayesian optimisation algorithms | `(4+16)`, crossover 0.6, budget 100, BO prompt | [arXiv:2505.21034](https://arxiv.org/abs/2505.21034) |
 | `LLaMEA_MO` | Several objectives, NSGA-II-style selection, returns a Pareto front | `multi_objective=True`, `(5+10)` | – |
@@ -245,7 +245,7 @@ The most used arguments of `LLaMEA`:
 | --- | --- |
 | `n_parents`, `n_offspring`, `elitism` | Population sizes and `(μ+λ)` (default) vs. `(μ,λ)` selection |
 | `budget` | Number of candidates to generate and evaluate |
-| `operators`, `operator_weight_updater` | Mutation/crossover prompts (`Operator`) and adaptive operator selection |
+| `operators`, `operator_weight_updater` | Mutation/crossover prompts (`Operator`; default: refine, new and simplify, equally likely) and adaptive operator selection |
 | `parent_selection`, `tournament_size` | `"random"`, `"tournament"` or `"roulette"` |
 | `role_prompt`, `task_prompt`, `example_prompt`, `output_format_prompt` | Prompt components |
 | `HPO` | Ask for a ConfigSpace next to the code (LLaMEA-HPO) |

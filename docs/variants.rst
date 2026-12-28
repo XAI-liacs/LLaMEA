@@ -16,7 +16,7 @@ LLaMEA argument still works and **overrides the preset**.
      - Paper
    * - :class:`~llamea.llamea.LLaMEA`
      - The base algorithm.
-     - ``(5+5)``, one mutation operator
+     - ``(5+5)``, refine / new / simplify mutation
      - `IEEE TEVC 2025 <https://doi.org/10.1109/TEVC.2024.3497793>`_
    * - :class:`~llamea.variants.LLaMEA_HPO`
      - The LLM writes the algorithm and a ConfigSpace of its

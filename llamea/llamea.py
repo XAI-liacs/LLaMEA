@@ -53,6 +53,16 @@ logging.basicConfig(
 # Imported where used: pymoo (multi-objective selection), lizard and networkx
 # (AST features for feature-guided mutation) are not needed by llamea-lite.
 
+#: Name -> prompt of the default mutation operators (picked with equal probability).
+DEFAULT_OPERATOR_PROMPTS = {
+    "refine": "Refine the strategy of the selected solution to improve it.",
+    "new": (
+        "Generate a new algorithm that is different from the algorithms you "
+        "have tried before."
+    ),
+    "simplify": "Refine and simplify the selected algorithm to improve it.",
+}
+
 BLADE_URL = "https://github.com/XAI-liacs/BLADE"
 _BLADE_HINT_SHOWN = False
 
@@ -178,6 +188,8 @@ class LLaMEA:
                 In case it is, a configuration space should be asked from the LLM as additional output in json format.
             operators (list): A list of `Operator` | `str` to specify operators to the LLM model. If provided as `str` it is typecasted to `Operator`
                 of `mutation` type. A single `Operator` or `str` is also accepted. Each mutation, a random choice from this list is made.
+                If ``None`` (default) or empty, three mutation operators with equal weight are used: "refine", "new" and
+                "simplify" (see ``DEFAULT_OPERATOR_PROMPTS``); with ``adaptive_mutation=True`` only "refine".
             operator_weight_updater (WeightUpdater | None): An operator weight updater (subclass of
                 :class:`~llamea.weight_updaters.WeightUpdater`), e.g.
                 :class:`~llamea.weight_updaters.DiscountedUCBState`. After every generation it
@@ -367,13 +379,17 @@ class LLaMEA:
             operators = [operators]
         self.operators: list[Operator] = []
         if len(operators) == 0:
-            self.operators.append(
+            # Adaptive mutation replaces the operator's prompt by its own refine
+            # prompt, so the other defaults would only mislabel the logs.
+            names = ["refine"] if adaptive_mutation else DEFAULT_OPERATOR_PROMPTS
+            self.operators.extend(
                 Operator(
-                    prompt="Refine the strategy of the selected solution to improve it.",
-                    name="mutation",
+                    prompt=DEFAULT_OPERATOR_PROMPTS[name],
+                    name=name,
                     weight=1.0,
                     number_of_parents=1,
                 )
+                for name in names
             )
         for operator in operators:
             if isinstance(operator, str):

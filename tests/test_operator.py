@@ -342,12 +342,22 @@ def test_ubc_weight_updater_updates_weight_properly():
             assert old_weight > weight
 
 
-def test_default_operator_has_instruction_as_prompt():
+def test_default_operators_are_refine_new_and_simplify():
     llamea = LLaMEA(lambda s, logger=None: s, Dummy_LLM(), 5, 5, log=False)
-    assert len(llamea.operators) == 1
-    op = llamea.operators[0]
-    assert op.name == "mutation"
-    assert op.prompt.startswith("Refine the strategy")
+    assert [op.name for op in llamea.operators] == ["refine", "new", "simplify"]
+    assert [op.weight for op in llamea.operators] == [1.0, 1.0, 1.0]
+    assert all(op.number_of_parents == 1 for op in llamea.operators)
+    refine, new, simplify = (op.prompt for op in llamea.operators)
+    assert refine.startswith("Refine the strategy")
+    assert new.startswith("Generate a new algorithm")
+    assert "simplify" in simplify
+
+
+def test_default_operators_with_adaptive_mutation_is_refine_only():
+    llamea = LLaMEA(
+        lambda s, logger=None: s, Dummy_LLM(), adaptive_mutation=True, log=False
+    )
+    assert [op.name for op in llamea.operators] == ["refine"]
 
 
 def test_string_operator_is_used_as_prompt():
