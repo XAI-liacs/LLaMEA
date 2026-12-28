@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.8.0 (2026-12-28)
 
 ### Changed
 - **Three default mutation operators**: without `operators`, `LLaMEA` now
