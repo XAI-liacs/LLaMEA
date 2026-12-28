@@ -39,7 +39,7 @@ Features
 * **Adaptive prompt**: ``adaptive_prompt=True`` lets the LLM rewrite the task
   prompt before each mutation, so the prompt co-evolves with the solutions.
 * **Feature-guided mutation**: ``feature_guided_mutation=True``, see
-  :class:`~llamea.variants.LLaMEA_SAGE`.
+  :class:`~llamea.variants.LLaMEA_GUIDE`.
 * **Timeouts**: an evaluation that does not return within ``eval_timeout``
   seconds (plus a margin) is recorded as a failed candidate with a
   ``TimeoutError``; it counts towards the budget.

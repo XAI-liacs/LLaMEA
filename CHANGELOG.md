@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- **Three default mutation operators**: without `operators`, `LLaMEA` now
+  picks between *refine* (the previous single default), *new* (generate a
+  different algorithm) and *simplify*, with equal probability. This also
+  applies to `LLaMEA_MO` and `LLaMEA_GUIDE`; `LLaMEA_HPO` and `LLaMEA_BO` keep
+  their own operators, and `adaptive_mutation=True` keeps only *refine*. To
+  restore the old behaviour, pass
+  `operators=["Refine the strategy of the selected solution to improve it."]`.
+- **`LLaMEA_SAGE` is renamed to `LLaMEA_GUIDE`** (short name `"guide"`). The
+  old names `LLaMEA_SAGE` and `get_variant("sage")` still work. `VARIANTS`
+  only lists `"guide"`.
+
 ## 1.7.1 (2026-12-15)
 
 ### Fixed

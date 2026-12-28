@@ -19,6 +19,17 @@ weights.
    optimizer = LLaMEA(evaluate, llm, n_parents=4, n_offspring=8,
                       operators=operators, parent_selection="tournament")
 
+Without ``operators``, LLaMEA uses three single-parent mutation operators,
+each picked with equal probability:
+
+* ``refine``: "Refine the strategy of the selected solution to improve it."
+* ``new``: "Generate a new algorithm that is different from the algorithms you
+  have tried before."
+* ``simplify``: "Refine and simplify the selected algorithm to improve it."
+
+With ``adaptive_mutation=True`` only ``refine`` is used. Passing ``operators``
+replaces the defaults.
+
 Plain strings are accepted too: ``operators=["Refine ...", "Redesign ..."]``
 creates single-parent mutation operators with weight 1.
 
